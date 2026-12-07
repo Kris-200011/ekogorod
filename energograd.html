@@ -1,0 +1,873 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Энергогород — образовательное приключение</title>
+<style>
+:root{--blue:#087ac7;--sky:#bceeff;--green:#23b968;--gold:#ffbf36;--ink:#12345a;--paper:#fffdf5}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:linear-gradient(180deg,#8fe0ff,#e6fbff 48%,#c9f3d0);min-height:100vh}
+button{font:inherit;cursor:pointer;border:0}
+button:focus-visible{outline:4px solid #ffcf44;outline-offset:3px}
+
+/* Верхняя шапка: логотип строго по центру и увеличенного размера, HUD справа */
+.top{
+  display:grid;
+  grid-template-columns:1fr auto 1fr;
+  align-items:center;
+  gap:12px;
+  padding:12px clamp(12px,3vw,34px);
+  background:#075ca5;
+  color:white;
+  box-shadow:0 5px 18px #135a8c44;
+  position:sticky;
+  top:0;
+  z-index:10;
+}
+.topSpacer{min-width:0}
+.brand{
+  grid-column:2;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  min-width:0;
+}
+.brandLogo{
+  display:block;
+  height:88px;
+  max-width:min(360px,54vw);
+  width:auto;
+  object-fit:contain;
+  filter:drop-shadow(0 4px 10px #002b5255);
+  transition:transform .2s ease;
+}
+.brandLogo:hover{transform:scale(1.03)}
+.hud{
+  grid-column:3;
+  justify-self:end;
+  display:flex;
+  gap:10px;
+  align-items:center;
+  flex-wrap:wrap;
+  justify-content:flex-end;
+}
+.pill{
+  background:#ffffff20;
+  border:1px solid #ffffff55;
+  padding:7px 13px;
+  border-radius:24px;
+  font-weight:800;
+  color:white;
+  display:inline-flex;
+  align-items:center;
+  gap:9px;
+}
+#soundBtn{
+  padding:8px 13px;
+  font-size:18px;
+  line-height:1;
+  transition:background .15s,transform .15s;
+}
+#soundBtn:hover{background:#ffffff35;transform:scale(1.05)}
+
+/* Круглая мини-аватарка выбранного героя с аккуратным кадрированием лица и головы */
+.hudAvatarWrap{
+  width:44px;
+  height:44px;
+  border-radius:50%;
+  overflow:hidden;
+  background:#e8f7ff;
+  border:2px solid #ffe494;
+  box-shadow:0 0 0 1px #ffffff88, 0 2px 6px #00294d44;
+  flex-shrink:0;
+  position:relative;
+}
+.hudAvatarImg{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:center 6%;
+  transform:scale(1.42) translateY(8%);
+  transform-origin:center 12%;
+  display:block;
+}
+
+main{max-width:1220px;margin:auto;padding:20px}
+.hero{position:relative;border-radius:28px;overflow:hidden;box-shadow:0 14px 35px #12658b44;background:#0a84c8}
+.hero img{display:block;width:100%;height:auto;max-height:510px;object-fit:cover}
+.heroShade{position:absolute;inset:auto 0 0;padding:22px;background:linear-gradient(transparent,#003b70d9);color:white}
+.heroShade h1{font-size:clamp(25px,4vw,44px);margin:0 0 5px;text-shadow:0 3px #003b70}
+.heroShade p{margin:0;font-weight:650}
+
+.panel{background:#ffffffeb;border:2px solid #ffffff;border-radius:24px;padding:20px;box-shadow:0 8px 22px #1a699522;margin-top:18px}
+.panel h2{margin:0 0 12px;font-size:clamp(22px,3vw,30px)}
+.characters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.char{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;border:3px solid #d5eaff;border-radius:18px;background:white;padding:10px;text-align:center;color:var(--ink);font-weight:850;transition:.18s}
+.char:hover{transform:translateY(-3px)}
+.charPortrait{display:block;width:100%;height:190px;object-fit:contain;object-position:center bottom;border-radius:12px}
+.char.selected{border-color:#ffb629;background:#fff7d9;box-shadow:0 0 0 3px #ffdf91}
+
+.mapgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.building{position:relative;text-align:left;border-radius:20px;padding:15px;background:linear-gradient(145deg,#fff,#eaf8ff);border:2px solid #c5e8ff;box-shadow:0 6px 0 #b6d9ed;min-height:138px;color:var(--ink);transition:.18s}
+.building:hover{transform:translateY(-3px);box-shadow:0 9px 0 #a6d2e9}
+.building .emoji{font-size:42px;display:block}
+.building strong{font-size:18px;display:block}
+.building small{color:#47708c;font-weight:700}
+.building.done{border-color:#50c77c;background:linear-gradient(145deg,#f4fff5,#dff9e7)}
+.building.done:after{content:"✓";position:absolute;right:13px;top:12px;background:#28b968;color:white;border-radius:50%;width:28px;height:28px;text-align:center;font-weight:1000;padding-top:3px}
+.building.bonus{background:linear-gradient(145deg,#fff4c8,#ffd86b);border-color:#ffb72b}
+.progress{height:12px;background:#d9edf7;border-radius:10px;overflow:hidden;margin-top:9px}
+.progress span{display:block;height:100%;background:linear-gradient(90deg,#21b967,#83df68);width:0}
+
+.btn{background:linear-gradient(#38d879,#16a957);color:white;font-weight:950;padding:13px 22px;border-radius:16px;box-shadow:0 5px 0 #087c42;text-shadow:0 1px #087c42}
+.btn.blue{background:linear-gradient(#36b8f5,#087ac7);box-shadow:0 5px 0 #07528e}
+.btn.gold{background:linear-gradient(#ffd96a,#f3a900);box-shadow:0 5px 0 #b97700;color:#533400;text-shadow:none}
+.btn.ghost{background:#e8f6ff;color:#075b96;box-shadow:none;border:2px solid #b8e3ff}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}
+.screen{display:none}.screen.active{display:block}
+.qtop{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+.tag{background:#e4f6ff;color:#0866a5;padding:7px 12px;border-radius:20px;font-weight:850}
+.question{font-size:clamp(21px,3vw,29px);font-weight:900;margin:18px 0}
+.matchitem{min-height:62px;display:flex;align-items:center;justify-content:center;text-align:center}
+.matchitem.chosen{outline:3px solid #ffcf44;outline-offset:1px}
+@media(max-width:520px){.matchitem{font-size:13px;padding:9px}}
+.answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.answer{background:#f3faff;border:2px solid #c8e7f8;border-radius:15px;padding:14px;text-align:left;font-weight:800;color:#16456d}
+.answer:hover{background:#e4f6ff;border-color:#59b9eb}
+.answer.selected{border-color:#ffb72b;background:#fff5d8}
+.feedback{padding:14px;border-radius:15px;margin-top:14px;font-weight:800;display:none}
+.feedback.good{display:block;background:#e1fae8;color:#126538}
+.feedback.bad{display:block;background:#fff0df;color:#8a4c00}
+input[type=number]{font:inherit;padding:12px;border:2px solid #b8dff2;border-radius:12px;width:min(260px,100%);font-weight:800}
+.matchgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.matchcol{display:grid;gap:9px}
+.matchitem{padding:12px;background:#f0f9ff;border:2px solid #c8e7f8;border-radius:13px;font-weight:800;cursor:pointer}
+.matchitem.chosen{background:#fff1c7;border-color:#f6b72d}
+.matchitem.paired{background:#e1fae8;border-color:#48c47b;cursor:default}
+.dragrow{display:flex;flex-wrap:wrap;gap:10px}
+.dragitem,.dropzone{padding:12px 15px;border:2px dashed #7ebcdd;border-radius:14px;background:#f3fbff;font-weight:850}
+.dragitem{cursor:grab;background:#fff4d5;border-style:solid}
+.dropzone{min-height:58px;flex:1;min-width:150px}
+.dropzone.over{background:#e1fae8;border-color:#22ae60}
+.notice{color:#466d86;font-weight:650}
+.footer{text-align:center;padding:25px;color:#40728b;font-size:13px}
+
+/* Модальное окно подтверждения сброса (без confirm()) */
+.modalBackdrop{
+  position:fixed;
+  inset:0;
+  background:#05284788;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:16px;
+  z-index:50;
+}
+.modalBackdrop.open{display:flex}
+.modalCard{
+  background:white;
+  border-radius:24px;
+  padding:24px;
+  max-width:420px;
+  width:100%;
+  text-align:center;
+  box-shadow:0 18px 45px #03264555;
+  border:2px solid #cdeaff;
+}
+.modalCard h3{margin:0 0 10px;font-size:22px}
+.modalCard p{margin:0 0 18px;color:#456c85;font-weight:650}
+
+.victory .panel{
+  background:linear-gradient(145deg,#fffdf0,#e7fff0 55%,#e5f6ff);
+  border:3px solid #ffc943;
+  box-shadow:0 0 0 6px #ffd95a55,0 16px 42px #12658b55;
+}
+.victory #resultEmoji{
+  animation:victoryPop .8s ease-in-out infinite alternate;
+  filter:drop-shadow(0 5px 8px #f3b52b66);
+}
+.victory #resultTitle{color:#087b50;font-size:clamp(25px,4vw,36px)}
+.victory #resultPoints{font-size:clamp(25px,4vw,38px);color:#b87900}
+@keyframes victoryPop{from{transform:scale(1)}to{transform:scale(1.12)}}
+@media(max-width:860px){
+  .top{
+    grid-template-columns:1fr;
+    justify-items:center;
+    padding:10px 12px;
+    gap:8px;
+  }
+  .topSpacer{display:none}
+  .brand{grid-column:1}
+  .brandLogo{height:68px;max-width:82vw}
+  .hud{grid-column:1;justify-self:center;justify-content:center}
+}
+
+@media(max-width:650px){
+  main{padding:12px}
+  .brandLogo{height:60px}
+  .hudAvatarWrap{width:38px;height:38px}
+  .pill{padding:5px 10px;font-size:14px;gap:7px}
+  .heroShade{position:relative;background:#075ca5}
+  .hero img{min-height:170px;object-fit:cover}
+  .matchgrid{grid-template-columns:1fr 1fr}
+  .characters{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .charPortrait{height:170px}
+}
+
+/* Visual polish: centered headings and illustrated adventure-map buttons */
+.sectionTitle{text-align:center!important;margin:0 auto 18px!important;letter-spacing:.2px}
+#charactersTitle,#mapTitle,#howTitle{text-align:center}
+.mapgrid .building{display:flex;flex-direction:column;align-items:center;text-align:center;gap:7px;padding:13px;min-height:220px}
+.building .placeArt{width:124px;height:112px;object-fit:contain;display:block;filter:drop-shadow(0 7px 5px #1c6b8a22);transition:transform .2s}
+.building:hover .placeArt{transform:translateY(-4px) scale(1.04)}
+.building strong{font-size:17px;line-height:1.2}
+.building small{line-height:1.35}
+.building .progress{width:100%;margin-top:5px}
+#howToPlay{background:linear-gradient(145deg,#fff,#f2fbff);border-color:#bde8fa}
+#howToPlay .guideIntro{text-align:center;max-width:850px;margin:0 auto 20px;font-size:16px;line-height:1.65}
+.guideSection{background:#fff;border:2px solid #d9effa;border-radius:20px;padding:17px 19px;margin:14px 0;box-shadow:0 5px 14px #237ca014}
+.guideSection:nth-of-type(odd){background:linear-gradient(135deg,#f4fbff,#fff)}
+.guideSection h3{margin:0 0 12px;color:#087ac7;font-size:clamp(18px,2.4vw,23px)}
+.guideSection p{line-height:1.65}
+.guideTiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0}
+.guideTile{background:#f0f9ff;border:1px solid #cceafa;border-radius:15px;padding:13px;line-height:1.5}
+.guideTile b{color:#075c99}
+#howToPlay ul{padding-left:22px;line-height:1.7}
+#howToPlay li{margin:5px 0}
+@media(max-width:650px){.building .placeArt{width:104px;height:96px}.mapgrid .building{min-height:205px}.guideSection{padding:14px}}
+
+.answer,.dragitem,.matchitem{display:flex;align-items:center;gap:10px}
+.matchitem{min-height:70px;text-align:left}
+
+</style>
+</head>
+<body>
+
+<!-- Фоновая музыка для занятий -->
+<audio id="bgMusic" src="https://raw.githubusercontent.com/Kris-200011/ekogorod/main/%D0%A4%D0%BE%D0%BD%20%D0%B4%D0%BB%D1%8F%20%D0%B7%D0%B0%D0%BD%D1%8F%D1%82%D0%B8%D0%B9.mp3" loop preload="auto"></audio>
+
+<header class="top">
+  <div class="topSpacer" aria-hidden="true"></div>
+  <div class="brand">
+    <img src="https://raw.githubusercontent.com/Kris-200011/ekogorod/main/%D0%AD%D0%BA%D0%BE%D0%B3%D0%BE%D1%80%D0%BE%D0%B4.png" alt="Энергогород" class="brandLogo">
+  </div>
+  <div class="hud">
+    <span class="pill" id="playerHud">
+      <span class="hudAvatarWrap"><img id="hudAvatarImg" class="hudAvatarImg" src="https://raw.githubusercontent.com/Kris-200011/ekogorod/main/%D1%8D%D0%BA%D0%BE%D0%B3%D0%B5%D1%80%D0%BE%D0%B9.png" alt="Экогерой"></span>
+      <span id="hudCharName">Экогерой</span>
+    </span>
+    <span class="pill">⭐ <b id="scoreHud">0</b> / 950</span>
+    <button class="pill" id="soundBtn" aria-label="Включить или выключить фоновую музыку" title="Фоновая музыка">🔊</button>
+  </div>
+</header>
+
+<main>
+<section id="home" class="screen active">
+ <div class="hero">
+   <img src="https://raw.githubusercontent.com/Kris-200011/ekogorod/main/%D0%A4%D1%83%D1%82%D1%83%D1%80%D0%B8%D1%81%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B8%D0%B9%20%D1%8D%D0%BA%D0%BE%E2%80%91%D0%B3%D0%BE%D1%80%D0%BE%D0%B4%20%D1%83%20%D0%B7%D0%B0%D0%BB%D0%B8%D0%B2%D0%B0.png" alt="Футуристический экологичный город у залива">
+   <div class="heroShade">
+     <h1>Твой город. Твои решения. Чистое будущее!</h1>
+     <p>Исследуй здания, выполняй миссии и помоги Энергогороду стать лучше.</p>
+   </div>
+ </div>
+
+ <div class="panel">
+   <h2 id="charactersTitle" class="sectionTitle">Выбери своего героя</h2>
+   <div class="characters" id="characters">
+     <button class="char selected" data-char="Экогерой">
+       <img class="charPortrait" src="https://raw.githubusercontent.com/Kris-200011/ekogorod/main/%D1%8D%D0%BA%D0%BE%D0%B3%D0%B5%D1%80%D0%BE%D0%B9.png" alt="Экогерой">
+       <span>Экогерой</span>
+     </button>
+     <button class="char" data-char="Изобретатель">
+       <img class="charPortrait" src="https://raw.githubusercontent.com/Kris-200011/ekogorod/main/%D0%98%D0%B7%D0%BE%D0%B1%D1%80%D0%B5%D1%82%D0%B0%D1%82%D0%B5%D0%BB%D1%8C.png" alt="Изобретатель">
+       <span>Изобретатель</span>
+     </button>
+     <button class="char" data-char="Эко-защитник">
+       <img class="charPortrait" src="https://raw.githubusercontent.com/Kris-200011/ekogorod/main/%D0%AD%D0%BA%D0%BE-%D0%B7%D0%B0%D1%89%D0%B8%D1%82%D0%BD%D0%B8%D0%BA.png" alt="Эко-защитник">
+       <span>Эко-защитник</span>
+     </button>
+     <button class="char" data-char="Исследователь">
+       <img class="charPortrait" src="https://raw.githubusercontent.com/Kris-200011/ekogorod/main/%D0%98%D1%81%D1%81%D0%BB%D0%B5%D0%B4%D0%BE%D0%B2%D0%B0%D1%82%D0%B5%D0%BB%D1%8C.png" alt="Исследователь">
+       <span>Исследователь</span>
+     </button>
+   </div>
+ </div>
+
+ <div class="panel">
+   <h2 id="mapTitle" class="sectionTitle">Карта приключений</h2>
+   <p class="notice">Выбирай любое здание. За каждую миссию можно получить до 100 баллов. Бонус откроется после всех девяти зданий.</p>
+   <div class="mapgrid" id="map"></div>
+   <div class="progress"><span id="allProgress"></span></div>
+   <p class="notice" id="progressText">Город ждёт своего героя!</p>
+ </div>
+
+ <div class="panel" id="howToPlay">
+  <h2 id="howTitle" class="sectionTitle">Как играть в «Энергогород»</h2>
+  <p class="notice guideIntro">Тебя ждёт большое приключение: исследуй город, выполняй экологические и энергетические миссии, зарабатывай звёзды и помогай Энергогороду становиться чище, умнее и удобнее для жителей.</p>
+
+  <div class="guideSection"><h3>🧭 1. Начни своё путешествие</h3>
+  <ul>
+   <li><b>Выбери персонажа.</b> Нажми на героя, которым хочешь играть. Его портрет и имя появятся в верхней панели игры.</li>
+   <li><b>Открой карту.</b> На карте расположены девять зданий. Каждое посвящено отдельной теме: знаниям об энергии, дому, производству, транспорту, электростанциям, городскому управлению, науке, переработке и проектированию города будущего.</li>
+   <li><b>Выбери здание.</b> Нажми на его карточку, чтобы начать миссию. Здания можно проходить в любом порядке.</li>
+  </ul>
+  </div>
+
+  <div class="guideSection"><h3>🎯 2. Выполняй задания</h3>
+  <p>В каждом обычном здании тебя ждут пять заданий. Внимательно прочитай вопрос, посмотри на варианты или условие задачи и выбери ответ.</p>
+  <div class="guideTiles">
+   <div class="guideTile"><b>🔘 Тест</b><br><small>Нажми на один вариант ответа, который считаешь правильным.</small></div>
+   <div class="guideTile"><b>🔢 Числовой ответ</b><br><small>Введи число в поле ответа. Если нужно посчитать, не торопись и проверь вычисление.</small></div>
+   <div class="guideTile"><b>🔗 Сопоставление</b><br><small>Сначала нажми на понятие в левом столбце, затем на подходящую пару справа. Соедини все пары.</small></div>
+   <div class="guideTile"><b>🌱 Перетаскивание</b><br><small>Перетащи подходящий вариант в зелёную зону. На телефоне можно просто нажать на нужный вариант.</small></div>
+  </div>
+  <p class="notice">Когда закончишь задание, нажми «Проверить ответ». Игра покажет, верно ли ты ответил, начислит баллы за правильный ответ и объяснит решение. После этого нажми «Следующее задание».</p>
+  </div>
+
+  <div class="guideSection"><h3>⭐ 3. Собирай баллы</h3>
+  <p>За правильные ответы начисляются баллы. Чем дальше продвигаешься в миссии, тем больше стоит каждое задание.</p>
+  <div class="guideTiles">
+   <div class="guideTile">Задание 1 — <b>10 баллов</b></div>
+   <div class="guideTile">Задание 2 — <b>15 баллов</b></div>
+   <div class="guideTile">Задание 3 — <b>20 баллов</b></div>
+   <div class="guideTile">Задание 4 — <b>25 баллов</b></div>
+   <div class="guideTile">Задание 5 — <b>30 баллов</b></div>
+   <div class="guideTile">За здание всего — <b>до 100 баллов</b></div>
+  </div>
+  <p class="notice">Если ответ неверный, баллы за это задание не начисляются, но ты всё равно увидишь объяснение. Это возможность разобраться в теме и узнать что-то новое.</p>
+  </div>
+
+  <div class="guideSection"><h3>🎁 4. Открой бонусный уровень</h3>
+  <p>Когда пройдёшь все девять основных зданий, на карте откроется «Энергетический вызов». В нём три финальных задания стоимостью 10, 15 и 25 баллов. За бонусную миссию можно получить ещё <b>50 баллов</b>.</p>
+  </div>
+
+  <div class="guideSection"><h3>🏆 5. Стань легендой Энергогорода</h3>
+  <ul>
+   <li>За девять основных зданий можно набрать до <b>900 баллов</b>.</li>
+   <li>За бонусный уровень — ещё до <b>50 баллов</b>.</li>
+   <li>Максимальный результат игры — <b>950 баллов</b>.</li>
+  </ul>
+  <p>После завершения миссии ты увидишь результат и сможешь вернуться на карту. Пройденные здания будут отмечены зелёной галочкой. Когда завершишь все задания, появится финальное поздравление!</p>
+  </div>
+
+  <div class="guideSection"><h3>💾 6. Сохраняй свой прогресс</h3>
+  <p>Игра автоматически запоминает выбранного персонажа, пройденные здания и лучший результат в каждом уровне в этом браузере на этом устройстве. Можно закрыть игру и вернуться позже — прогресс останется сохранённым. Повторное прохождение поможет потренироваться, но не позволит набрать баллы за одно и то же здание несколько раз: сохраняется лучший результат.</p>
+
+  <h3>💡 Несколько советов перед стартом</h3>
+  <ul>
+   <li>Читайте задания до конца — важные детали могут быть в условии.</li>
+   <li>В числовых задачах сначала определите, какое действие нужно выполнить.</li>
+   <li>В заданиях на пары не спешите: проверьте, подходит ли смысл одного понятия другому.</li>
+   <li>Если ошиблись, внимательно прочитайте объяснение — оно поможет в следующих миссиях.</li>
+   <li>Помните: цель игры не только набрать баллы, но и научиться принимать решения, полезные для людей и окружающей среды.</li>
+  </ul>
+  <div class="actions"><button class="btn ghost" id="resetBtn">Начать заново</button></div>
+ </div>
+</section>
+
+<section id="game" class="screen">
+ <div class="panel">
+  <div class="qtop">
+    <span class="tag" id="levelTag">🏫 Школа знаний</span>
+    <span class="tag" id="qCount">Задание 1 из 5</span>
+    <span class="tag">⭐ <b id="levelScore">0</b> / 100</span>
+  </div>
+  <div class="progress"><span id="levelProgress"></span></div>
+  <div class="question" id="question"></div>
+  <div id="taskArea"></div>
+  <div class="feedback" id="feedback"></div>
+  <div class="actions">
+    <button class="btn" id="checkBtn">Проверить ответ</button>
+    <button class="btn blue" id="nextBtn" style="display:none">Дальше →</button>
+    <button class="btn ghost" id="backBtn">← К карте</button>
+  </div>
+ </div>
+</section>
+
+<section id="result" class="screen">
+ <div class="panel" style="text-align:center">
+  <div style="font-size:76px" id="resultEmoji">🏆</div>
+  <h2 id="resultTitle">Миссия выполнена!</h2>
+  <p id="resultText" class="notice"></p>
+  <div style="font-size:36px;font-weight:1000;color:#d18b00" id="resultPoints">+0 ⭐</div>
+  <div class="actions" style="justify-content:center">
+    <button class="btn" id="mapBtn">Вернуться в город</button>
+    <button class="btn gold" id="replayBtn">Пройти ещё раз</button>
+  </div>
+ </div>
+</section>
+</main>
+
+<!-- Модальное окно сброса прогресса -->
+<div class="modalBackdrop" id="resetModal" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+  <div class="modalCard">
+    <h3 id="resetModalTitle">Начать игру заново?</h3>
+    <p>Весь текущий прогресс и набранные звёзды будут сброшены.</p>
+    <div class="actions" style="justify-content:center">
+      <button class="btn gold" id="confirmResetBtn">Да, сбросить</button>
+      <button class="btn ghost" id="cancelResetBtn">Отмена</button>
+    </div>
+  </div>
+</div>
+
+
+<script>
+const buildings=[
+{id:"school",name:"Школа знаний",icon:"🏫",desc:"Основы физики энергии и ресурсов",qs:[
+{t:"mc",q:"Почему при одинаковой яркости светодиодная лампа (LED) почти не нагревается, а лампа накаливания становится обжигающе горячей?",a:["У LED почти вся электроэнергия идёт в свет, а у лампы накаливания — в тепло","В LED нет электрического тока","Лампа накаливания охлаждается воздухом быстрее"],c:0,why:"КПД лампы накаливания всего около 5%: 95% энергии превращается в бесполезное тепло. У LED-лампы в свет уходит основная часть энергии."},
+{t:"num",q:"В кабинете физики 10 старых ламп по 60 Вт заменили на светодиодные по 10 Вт. Сколько ватт (Вт) мощности теперь экономится каждый час работы освещения?",a:500,unit:"Вт",why:"Было: 10 × 60 = 600 Вт. Стало: 10 × 10 = 100 Вт. Экономия мощности: 600 − 100 = 500 Вт."},
+{t:"match",q:"Соедини физическую величину с её единицей измерения и смыслом.",pairs:[["Ватт (Вт)","Мощность прибора в конкретный момент"],["Киловатт-час (кВт·ч)","Количество потреблённой энергии за время"],["Джоуль (Дж)","Универсальная единица работы и энергии"]],why:"Мощность (Вт) показывает скорость потребления энергии, а энергия (кВт·ч или Дж) — это мощность, умноженная на время работы."},
+{t:"mc",q:"В чём принципиальное отличие «углеродного следа» солнечной электростанции от угольной ТЭЦ?",a:["У солнечной станции нет выбросов CO₂ при выработке тока","Солнечная станция работает только ночью без аккумуляторов","Угольная ТЭЦ не использует топливо"],c:0,why:"При работе солнечных панелей не сжигается ископаемое топливо и не выделяются парниковые газы, вызывающие изменение климата."},
+{t:"drag",q:"Школьный энергопатруль проверяет классы после уроков. Какое действие даст реальную экономию?",items:["Выключить проектор, свет и перевести компьютеры в спящий режим","Оставить компьютеры на заставке, чтобы утром быстрее включились"],good:0,why:"Даже на заставке компьютер и проектор потребляют десятки ватт каждый час, а за ночь и выходные набегают лишние киловатт-часы."}]},
+
+{id:"home",name:"Жилой квартал",icon:"🏡",desc:"Умный дом и бытовая энергоэффективность",qs:[
+{t:"mc",q:"Куда в многоквартирном доме без утепления уходит больше всего тепла зимой?",a:["Через щели в окнах, балконные двери и неутеплённые стены","Через включённый холодильник","Через светодиодные ночники"],c:0,why:"Через старые окна и плохо изолированные стены дом теряет до 40–50% тепловой энергии, из-за чего батареям приходится работать сильнее."},
+{t:"num",q:"Игровой ПК с монитором в режиме ожидания («спящий» с подсветкой) потребляет 20 Вт. Сколько ватт-часов (Вт·ч) он потратит впустую за 15 часов простоя?",a:300,unit:"Вт·ч",why:"20 Вт × 15 часов = 300 Вт·ч (0,3 кВт·ч). За месяц таких «невидимых» потерь от всех приборов в квартире набегает целый счёт за электричество."},
+{t:"match",q:"Подбери к бытовой задаче самое энергоэффективное решение.",pairs:[["Кипячение воды на 1 чашку чая","Налить в электрочайник ровно 250 мл воды"],["Стирка слегка освежаемой одежды","Выбрать режим стирки при 30 °C вместо 60 °C"],["Хранение продуктов в холодильнике","Остудить горячий суп до комнатной температуры перед загрузкой"]],why:"Нагрев лишней воды и охлаждение горячей кастрюли внутри холодильника заставляют приборы тратить в 2–3 раза больше энергии."},
+{t:"mc",q:"Почему зимой рекомендуется проветривать комнату широко открытым окном 5–7 минут вместо того, чтобы держать створку на микропроветривании весь день?",a:["Воздух успевает обновиться, а стены и мебель не успевают остыть","За 5 минут на улице становится теплее","При микропроветривании в комнату не попадает кислород"],c:0,why:"Стены и мебель аккумулируют тепло. Короткое сквозное проветривание меняет воздух, не выстужая конструкцию комнаты и не перегружая отопление."},
+{t:"drag",q:"Перетащи в зелёную зону привычку, которая снижает и расход воды, и расход энергии.",items:["Закрывать кран во время чистки зубов и принимать душ 5 минут","Принимать ванну каждый день, не выключая воду при намыливании"],good:0,why:"На очистку, перекачку насосами и нагрев водопроводной воды тратится огромное количество электроэнергии и топлива."}]},
+
+{id:"eco",name:"Экофабрика",icon:"🏭",desc:"Чистое производство и экономика замкнутого цикла",qs:[
+{t:"mc",q:"Что означает принцип «экономики замкнутого цикла» на современном заводе?",a:["Отходы одного производства становятся сырьём для нового изделия","Завод работает только по круглосуточному графику","Вся продукция упаковывается в три слоя пластика"],c:0,why:"В циклической экономике материалы не отправляются на свалку, а проектируются так, чтобы их можно было легко разобрать, очистить и переработать."},
+{t:"num",q:"Производство 1 тонны бумаги из макулатуры спасает от вырубки 17 взрослых деревьев. Сколько деревьев сохранит фабрика, выпустив 4 тонны переработанной бумаги?",a:68,unit:"деревьев",why:"17 деревьев × 4 тонны = 68 деревьев. Кроме того, переработка макулатуры требует почти вдвое меньше воды и электроэнергии."},
+{t:"match",q:"Соедини промышленную технологию с её экологическим эффектом.",pairs:[["Рекуперация тепла печей","Обогрев цехов за счёт горячего воздуха от оборудования"],["Электрофильтр на дымовой трубе","Улавливание до 99% твёрдых частиц сажи и пыли"],["Замкнутый водооборот","Многократная очистка и возврат технической воды в цех"]],why:"Современные заводы снижают нагрузку на природу за счёт повторного использования тепла и воды внутри самого предприятия."},
+{t:"mc",q:"Почему выплавка алюминия из вторсырья (алюминиевых банок) выгоднее выплавки из руды (бокситов)?",a:["Требует на 95% меньше электроэнергии","Алюминий из банок не проводит электричество","Руду добывают только в космосе"],c:0,why:"Первичная выплавка алюминия методом электролиза крайне энергоёмка. Переплавка готового металла экономит до 95% энергии."},
+{t:"drag",q:"Инженеры выбирают тару для доставки деталей между цехами. Что выбрать?",items:["Прочные складные пластиковые ящики многократного оборота","Одноразовые картонные коробки, обмотанные стрейч-плёнкой"],good:0,why:"Возвратная оборотная тара служит сотни циклов и полностью избавляет фабрику от регулярных отходов упаковки."}]},
+
+{id:"streets",name:"Городские улицы",icon:"🚦",desc:"Умная мобильность и микроклимат города",qs:[
+{t:"mc",q:"Что такое «городской остров тепла» и как с ним борются градостроители?",a:["Перегрев города из-за асфальта и бетона; его снижают парки и зелёные крыши","Это геотермальный источник в центре парка","Это район, где запрещено выключать уличные фонари"],c:0,why:"Тёмный асфальт и крыши сильно нагреваются на солнце и отдают тепло ночью. Деревья создают тень и охлаждают воздух за счёт испарения влаги."},
+{t:"num",q:"Один автобус перевозит 45 пассажиров и тратит 30 л топлива на 100 км. Если эти же 45 человек поедут по одному на машинах (расход 8 л на 100 км у каждой), на сколько литров больше топлива сгорит на том же пути?",a:330,unit:"литров",why:"На машинах: 45 × 8 = 360 л. На автобусе: 30 л. Разница: 360 − 30 = 330 литров топлива и в разы меньше пробок и выхлопов!"},
+{t:"match",q:"Соедини решение в городской среде с его главным результатом.",pairs:[["Выделенная полоса для автобусов и трамваев","Быстрый и предсказуемый общественный транспорт"],["Дождевой сад (биоканава) вдоль улицы","Очистка ливневых стоков и защита от подтоплений"],["Адаптивные светодиодные фонари","Снижение яркости ночью, когда на улице никого нет"]],why:"Умная улица работает как единая экосистема: экономит электричество, управляет ливневой водой и делает транспорт удобным."},
+{t:"mc",q:"Почему электромобиль в городе особенно полезен для здоровья жителей даже там, где часть энергии вырабатывают ТЭЦ?",a:["Он не выбрасывает выхлопные газы и сажу прямо на уровне дыхания пешеходов","Ему вообще не нужны шины и тормоза","Он вырабатывает бензин при торможении"],c:0,why:"Выхлопы ДВС содержат оксиды азота и мелкодисперсную пыль прямо на улицах. Электротранспорт убирает локальное загрязнение воздуха в жилых кварталах."},
+{t:"drag",q:"Как лучше организовать школьный маршрут для учеников, живущих в 1,5 км от школы?",items:["Безопасные велодорожки, велопарковка у школы и удобные тротуары","Расширить парковку перед входом в школу за счёт школьного сквера"],good:0,why:"1,5 км — это 15–20 минут пешком или 6 минут на велосипеде. Удобная инфраструктура разгружает улицы от утренних пробок."}]},
+
+{id:"power",name:"Энергостанция",icon:"⚡",desc:"Генерация и баланс энергосистемы",qs:[
+{t:"mc",q:"Главная инженерная сложность солнечных и ветровых электростанций — непостоянство погоды. Как энергосистема решает эту проблему?",a:["Использует накопители энергии (аккумуляторы, ГАЭС) и балансирующие станции","Отключает электричество в городе при каждом облаке","Заставляет ветер дуть с помощью вентиляторов"],c:0,why:"Избыток энергии в солнечный или ветреный час запасают в промышленных батареях или гидроаккумулирующих станциях (ГАЭС), а вечером отдают в сеть."},
+{t:"num",q:"Солнечная крыша школы мощностью 20 кВт в ясный день работает на полную мощность 4 часа, а в облачный — на 25% мощности те же 4 часа. На сколько кВт·ч больше она выработает в ясный день?",a:60,unit:"кВт·ч",why:"В ясный день: 20 кВт × 4 ч = 80 кВт·ч. В облачный: (20 × 0,25) × 4 ч = 5 × 4 = 20 кВт·ч. Разница: 80 − 20 = 60 кВт·ч."},
+{t:"match",q:"Соедини тип электростанции с принципом её работы.",pairs:[["Гидроаккумулирующая (ГАЭС)","Ночью качает воду наверх, а в пик нагрузки спускает её через турбины"],["Геотермальная станция","Использует тепло глубинных слоёв Земли для получения пара"],["Ветроэлектрическая установка","Преобразует кинетическую энергию воздушного потока во вращение ротора"]],why:"Разные регионы используют свои природные особенности, а ГАЭС служит гигантской «водяной батарейкой» для всей сети."},
+{t:"mc",q:"Зачем при передаче электроэнергии от электростанции к городу напряжение повышают с помощью трансформаторов до сотен тысяч вольт?",a:["Чтобы уменьшить потери энергии на нагрев проводов при передаче на дальние расстояния","Чтобы ток бежал по проводам быстрее скорости света","Чтобы птицы не садились на провода"],c:0,why:"По закону Джоуля — Ленца тепловые потери в проводах пропорциональны квадрату силы тока. Повышая напряжение, мы снижаем ток и резко уменьшаем потери."},
+{t:"drag",q:"Наступил вечерний пик потребления (19:00): люди вернулись домой, солнце зашло. Что должен сделать диспетчер энергосети?",items:["Подключить запасённую в накопителях энергию и маневренные турбины","Срочно включить все уличные обогреватели в парках"],good:0,why:"В энергосистеме выработка и потребление должны совпадать каждую секунду. Вечером солнечная генерация падает, поэтому включаются резервы и накопители."}]},
+
+{id:"city",name:"Мэрия",icon:"🏛️",desc:"Управление ресурсами и городской бюджет",qs:[
+{t:"mc",q:"У мэрии есть бюджет на модернизацию 10 школ. С чего грамотнее всего начать?",a:["Провести энергоаудит и установить автоматические погодные регуляторы тепла","Купить одинаковые кондиционеры в каждый подвал","Заменить исправные светодиодные лампы на такие же новые"],c:0,why:"Энергоаудит выявляет самые «дырявые» места, а автоматика отопления не даёт перегревать классы в тёплые весенние дни — это окупается быстрее всего."},
+{t:"num",q:"После утепления фасада и замены окон школа стала тратить на отопление 180 тыс. руб. в месяц вместо 250 тыс. руб. За сколько отопительных месяцев окупятся работы стоимостью 420 тыс. руб.?",a:6,unit:"месяцев",why:"Ежемесячная экономия: 250 − 180 = 70 тыс. руб. Срок окупаемости: 420 ÷ 70 = 6 отопительных месяцев."},
+{t:"match",q:"Соедини городскую задачу с точным инструментом её решения.",pairs:[["Контроль утечек в водопроводе","Умные датчики давления и расхода воды на магистралях"],["Снижение пиковой нагрузки на электросеть","Двухтарифные счётчики (ночью электричество дешевле)"],["Озеленение пыльных магистралей","Многоярусная посадка деревьев и кустарников вдоль дорог"]],why:"Умное управление городом строится на точных измерениях и экономических стимулах для жителей."},
+{t:"mc",q:"Что такое «зелёные закупки» в муниципальном управлении?",a:["Выбор товаров и услуг с меньшим вредом для природы и долгим сроком службы","Покупка канцтоваров исключительно зелёного цвета","Запрет на ремонт старой техники"],c:0,why:"При зелёных закупках город оценивает не только начальную цену, но и стоимость владения: расход энергии, долговечность и возможность переработки."},
+{t:"drag",q:"Жители жалуются на переполненные мусорные баки во дворе. Какое решение мэрии сработает системно?",items:["Ввести раздельный сбор с вывозом вторсырья и просветительскую программу","Просто поставить рядом ещё один бак для смешанного мусора"],good:0,why:"Когда пластик, стекло, металл и макулатура собираются отдельно, объём неперерабатываемого мусора на полигоне сокращается более чем вдвое."}]},
+
+{id:"science",name:"Научный центр",icon:"🔬",desc:"Эксперименты, измерения и инновации",qs:[
+{t:"mc",q:"Юные исследователи проверяют, правда ли чёрная поверхность нагревается на солнце сильнее белой. Какое условие эксперимента обязательно для научной достоверности?",a:["Обе пластины должны быть из одного материала, одинакового размера и лежать под одним углом","Чёрную пластину нужно положить на солнце, а белую — в тень","Измерить температуру только одной пластины и угадать вторую"],c:0,why:"В научном эксперименте меняют только один исследуемый параметр (цвет), а все остальные условия (материал, освещённость, время) делают строго одинаковыми."},
+{t:"num",q:"В лаборатории сравнили два чайника: первый вскипятил воду, затратив 200 кДж энергии, из которых 160 кДж пошло на нагрев воды. Чему равен КПД чайника в процентах (%)?",a:80,unit:"%",why:"КПД = (полезная энергия ÷ затраченная энергия) × 100% = (160 ÷ 200) × 100% = 80%. Остальные 20% ушли на нагрев корпуса и воздуха."},
+{t:"match",q:"Соедини измерительный прибор с задачей энергоаудитора.",pairs:[["Тепловизор","Находит невидимые мостики холода и щели в стенах по ИК-излучению"],["Ваттметр-розеточный","Измеряет реальное потребление конкретного бытового прибора"],["Люксметр","Проверяет, достаточно ли освещены парты в учебном классе"]],why:"Инженер опирается не на ощущения, а на показания приборов, чтобы точно определить проблему и проверить эффект после ремонта."},
+{t:"mc",q:"Зачем в современных «умных домах» используют фазопереходные материалы (например, специальный воск в стеновых панелях)?",a:["Они поглощают лишнее тепло днём при плавлении и отдают его ночью при затвердевании","Они превращают стены в прозрачное стекло","Они вырабатывают электричество из звука"],c:0,why:"При плавлении вещество поглощает большое количество скрытой теплоты без повышения температуры в комнате, сглаживая суточные перепады."},
+{t:"drag",q:"Команда изобретателей создала прототип солнечного опреснителя воды. Что нужно сделать перед внедрением в городе?",items:["Провести серию испытаний в разную погоду и проверить качество очищенной воды","Сразу строить 1000 установок без тестов"],good:0,why:"Испытания прототипа и лабораторный анализ воды позволяют найти слабые места и сделать устройство безопасным и надёжным."}]},
+
+{id:"recycle",name:"Центр переработки",icon:"♻️",desc:"Сортировка сложных фракций и жизненный цикл вещей",qs:[
+{t:"mc",q:"Почему использованную батарейку ни в коем случае нельзя выбрасывать в обычный мусорный бак?",a:["Она содержит тяжёлые металлы и щёлочи, которые отравляют почву и грунтовые воды","Она может взорваться при контакте с бумагой","Батарейки полностью растворяются в дождевой воде"],c:0,why:"Одна пальчиковая батарейка при разрушении корпуса способна загрязнить тяжёлыми металлами до 20 м² земли или 400 литров воды."},
+{t:"num",q:"Семья из 4 человек заменила одноразовые пакеты на многоразовые сумки. Раньше каждый брал по 3 пакета в неделю. Сколько одноразовых пакетов семья сэкономит за 10 недель?",a:120,unit:"пакетов",why:"4 человека × 3 пакета в неделю = 12 пакетов в неделю. За 10 недель: 12 × 10 = 120 пакетов."},
+{t:"match",q:"Разберись со сложными отходами: куда отправить каждый предмет?",pairs:[["Бумажный стаканчик с пластиковой плёнкой внутри","В смешанные отходы (или спецсбор), но не в обычную макулатуру"],["Кассовый чек на термобумаге","В смешанные отходы (содержит бисфенолы, портит макулатуру)"],["Чистая алюминиевая банка","В бак для металла / вторсырья (перерабатывается бесконечно)"]],why:"Знание тонкостей сортировки защищает партию чистого вторсырья от брака: термобумага и ламинированный картон портят переработку обычной бумаги."},
+{t:"mc",q:"Что означает маркировка «PET / 01» в треугольнике на прозрачной бутылке из-под воды?",a:["Полиэтилентерефталат — один из самых востребованных для переработки видов пластика","Бутылку нельзя сдавать в переработку","Бутылка сделана из чистого стекла"],c:0,why:"ПЭТ (01) отлично перерабатывается во флексу, из которой делают новые бутылки, синтепон для курток и спортивную форму."},
+{t:"drag",q:"У тебя скопились старые исправные книги и настольные игры, из которых ты вырос. Что экологичнее всего?",items:["Отдать в школьную библиотеку, буккроссинг или благотворительный фонд","Выбросить в мусорный контейнер"],good:0,why:"В иерархии обращения с отходами «повторное использование» стоит даже выше переработки, ведь на неё не тратится энергия заводов."}]},
+
+{id:"future",name:"Совет будущего",icon:"🌟",desc:"Проектирование устойчивого города завтрашнего дня",qs:[
+{t:"mc",q:"Что такое «микросеть» (Microgrid) в экорайоне будущего?",a:["Локальная энергосистема района со своими солнечными панелями и накопителями, способная работать автономно","Удлинитель на 10 розеток в квартире","Сеть велодорожек вокруг парка"],c:0,why:"Микросети повышают надёжность энергоснабжения: район сам вырабатывает и балансирует энергию, а при аварии в большой сети продолжает работать без сбоев."},
+{t:"num",q:"В экоквартале 5 домов установили на крышах солнечные станции по 30 кВт, а школа — станцию на 50 кВт. Какова суммарная установленная мощность всех станций квартала?",a:200,unit:"кВт",why:"5 домов × 30 кВт = 150 кВт. Плюс школа 50 кВт: 150 + 50 = 200 кВт чистой генерации."},
+{t:"match",q:"Соедини технологию города будущего с принципом её действия.",pairs:[["V2G (Vehicle-to-Grid)","Электромобили на парковке отдают часть заряда батарей в сеть в пиковые часы"],["Цифровой двойник города","Виртуальная 3D-модель, на которой проверяют потоки транспорта и энергии до стройки"],["Зелёный водород","Топливо, полученное разложением воды с помощью энергии солнца и ветра"]],why:"Город будущего объединяет энергетику, транспорт и цифровое моделирование в единую умную систему."},
+{t:"mc",q:"Почему в современном экостроительстве всё чаще используют клееные деревянные конструкции (CLT-панели) для многоэтажных зданий?",a:["Древесина возобновляема и «запирает» в себе углерод, а производство бетона даёт много выбросов CO₂","Дерево тяжелее бетона и стали","CLT-панели не требуют защиты от влаги"],c:0,why:"Производство цемента — один из крупнейших источников промышленного CO₂, тогда как ответственно выращенная древесина накапливает углерод."},
+{t:"drag",q:"Совет будущего утверждает план нового района на берегу залива. Какой проект победит?",items:["Компактный район с парками, велосетью, солнечными крышами и раздельным сбором","Застройка всей береговой линии парковками и глухими бетонными коробками"],good:0,why:"Устойчивый город будущего проектируется для людей и природы: чистый воздух, доступ к воде и зелёным зонам сочетаются с высокой энергоэффективностью."}]}
+];
+
+const bonus={id:"bonus",name:"Энергетический вызов",icon:"🎁",desc:"Комплексный экзамен инженера-эколога (+50 баллов)",qs:[
+{t:"mc",q:"В школе заменили 20 ламп по 60 Вт на LED по 10 Вт, утеплили окна и поставили датчики света в коридорах. Почему такой комплексный подход даёт максимальный эффект?",a:["Он одновременно снижает расход электричества на свет и потери тепла на отопление","Потому что датчики света греют воздух в коридорах","Потому что светодиоды вырабатывают тепло для батарей"],c:0,why:"Системная модернизация учитывает все потоки энергии в здании: и электрическую, и тепловую нагрузку."},
+{t:"num",q:"В пиковый час району требуется 500 кВт мощности. Солнечные крыши дают 220 кВт, ветряки — 180 кВт. Сколько киловатт (кВт) нужно дополнительно подать из городских накопителей энергии для полного баланса?",a:100,unit:"кВт",why:"Возобновляемая генерация даёт 220 + 180 = 400 кВт. До нужных 500 кВт не хватает: 500 − 400 = 100 кВт."},
+{t:"match",q:"Собери финальную стратегию устойчивого Энергогорода.",pairs:[["Энергетика","Сочетание ВИЭ, накопителей и умных сетей с низкими потерями"],["Ресурсы и отходы","Предотвращение отходов, повторное использование и глубокая переработка"],["Городская среда","Приоритет пешеходов, электротранспорта и водно-зелёного каркаса"]],why:"Настоящий Энергогород держится на трёх опорах: чистая энергия, экономика замкнутого цикла и комфортная зелёная среда для жителей."}]};
+
+const iconBase="https://raw.githubusercontent.com/Kris-200011/ekogorod/main/";
+
+/* Портреты персонажей: индивидуальная настройка масштаба и смещения, чтобы голова и лицо целиком помещались в круг */
+const charPortraits={
+  "Экогерой":{
+    url:iconBase+"%D1%8D%D0%BA%D0%BE%D0%B3%D0%B5%D1%80%D0%BE%D0%B9.png",
+    pos:"center 6%",
+    transform:"scale(1.42) translateY(8%)"
+  },
+  "Изобретатель":{
+    url:iconBase+"%D0%98%D0%B7%D0%BE%D0%B1%D1%80%D0%B5%D1%82%D0%B0%D1%82%D0%B5%D0%BB%D1%8C.png",
+    pos:"center 5%",
+    transform:"scale(1.46) translateY(9%)"
+  },
+  "Эко-защитник":{
+    url:iconBase+"%D0%AD%D0%BA%D0%BE-%D0%B7%D0%B0%D1%89%D0%B8%D1%82%D0%BD%D0%B8%D0%BA.png",
+    pos:"center 5%",
+    transform:"scale(1.44) translateY(8%)"
+  },
+  "Исследователь":{
+    url:iconBase+"%D0%98%D1%81%D1%81%D0%BB%D0%B5%D0%B4%D0%BE%D0%B2%D0%B0%D1%82%D0%B5%D0%BB%D1%8C.png",
+    pos:"center 6%",
+    transform:"scale(1.42) translateY(8%)"
+  }
+};
+
+const stateKey="energograd_visual_v3";
+let save=JSON.parse(localStorage.getItem(stateKey)||"null")||{score:{},done:{},bonusDone:false,bonusScore:0,char:"Экогерой",sound:true};
+if(typeof save.sound!=="boolean")save.sound=true;
+
+let current=null,qi=0,levelPoints=0,chosen=null,matchChoice=null,matched=[];
+const $=id=>document.getElementById(id);
+
+/* Управление фоновой музыкой */
+const bgMusic=$("bgMusic");
+bgMusic.volume=0.22; // негромкий комфортный уровень фона
+let musicStarted=false;
+
+function updateSoundUi(){
+  $("soundBtn").textContent=save.sound?"🔊":"🔇";
+  $("soundBtn").setAttribute("aria-label",save.sound?"Выключить фоновую музыку":"Включить фоновую музыку");
+}
+
+function tryPlayMusic(){
+  if(!save.sound)return;
+  bgMusic.volume=0.22;
+  const playPromise=bgMusic.play();
+  if(playPromise!==undefined){
+    playPromise.then(()=>{
+      musicStarted=true;
+    }).catch(()=>{
+      /* Браузер ожидает первого взаимодействия пользователя */
+    });
+  }
+}
+
+/* Автоматический запуск при первом клике или нажатии клавиши, если звук включён */
+function onFirstInteraction(){
+  if(save.sound && bgMusic.paused){
+    tryPlayMusic();
+  }
+  if(musicStarted || !save.sound){
+    document.removeEventListener("pointerdown",onFirstInteraction);
+    document.removeEventListener("keydown",onFirstInteraction);
+  }
+}
+document.addEventListener("pointerdown",onFirstInteraction);
+document.addEventListener("keydown",onFirstInteraction);
+
+$("soundBtn").onclick=(e)=>{
+  e.stopPropagation();
+  save.sound=!save.sound;
+  if(save.sound){
+    tryPlayMusic();
+  }else{
+    bgMusic.pause();
+  }
+  persist();
+  updateSoundUi();
+};
+
+function persist(){
+  localStorage.setItem(stateKey,JSON.stringify(save));
+  updateHud();
+}
+
+function updateHud(){
+  let s=Object.values(save.score).reduce((a,b)=>a+b,0)+(save.bonusScore||0);
+  $("scoreHud").textContent=s;
+  const heroName=save.char||"Экогерой";
+  const portrait=charPortraits[heroName]||charPortraits["Экогерой"];
+  $("hudCharName").textContent=heroName;
+  const avatarImg=$("hudAvatarImg");
+  avatarImg.src=portrait.url;
+  avatarImg.alt=heroName;
+  avatarImg.style.objectPosition=portrait.pos;
+  avatarImg.style.transform=portrait.transform;
+  avatarImg.style.transformOrigin="center 12%";
+}
+
+function show(id){
+  document.querySelectorAll(".screen").forEach(x=>x.classList.remove("active"));
+  $(id).classList.add("active");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+const placeArt={
+ school:"01_shkola_znaniy.png",
+ home:"06_vodnyy_tsentr.png",
+ eco:"03_ekofabrika.png",
+ streets:"07_gorodskoy_transport.png",
+ power:"02_energostantsiya.png",
+ city:"05_tsentralnaya_ploshchad.png",
+ science:"04_nauchnyy_tsentr.png",
+ recycle:"08_eko_park.png",
+ future:"10.png"
+};
+
+function drawMap(){
+  let m=$("map");
+  m.innerHTML="";
+  buildings.forEach(b=>{
+    let done=!!save.done[b.id],btn=document.createElement("button");
+    btn.className="building"+(done?" done":"");
+    btn.innerHTML=`<img class="placeArt" src="${iconBase}${placeArt[b.id]}" alt="${b.name}"><strong>${b.name}</strong><small>${b.desc}</small><div class="progress"><span style="width:${done?100:0}%"></span></div><small>${done?(save.score[b.id]||0)+" / 100 баллов":"5 заданий • до 100 баллов"}</small>`;
+    btn.onclick=()=>startLevel(b);
+    m.appendChild(btn);
+  });
+  let unlocked=buildings.every(b=>save.done[b.id]);
+  let bb=document.createElement("button");
+  bb.className="building bonus";
+  bb.innerHTML=`<img class="placeArt" src="${iconBase}09_bonus.png" alt="Энергетический вызов"><strong>Энергетический вызов</strong><small>${unlocked?"Финальная миссия открыта!":"Откроется после 9 зданий"}</small><div class="progress"><span style="width:${save.bonusDone?100:0}%"></span></div><small>3 задания • до 50 баллов</small>`;
+  bb.disabled=!unlocked;
+  bb.style.opacity=unlocked?1:.55;
+  bb.onclick=()=>startLevel(bonus);
+  m.appendChild(bb);
+  let count=buildings.filter(b=>save.done[b.id]).length;
+  $("allProgress").style.width=(count/9*100)+"%";
+  $("progressText").textContent=`Пройдено зданий: ${count} из 9. ${unlocked?"Бонусный уровень открыт!":"Продолжай — впереди новые открытия!"}`;
+  persist();
+}
+
+function startLevel(b){
+  current=b;
+  qi=0;
+  levelPoints=0;
+  show("game");
+  renderQ();
+}
+
+function renderQ(){
+  let q=current.qs[qi];
+  chosen=null;
+  matched=[];
+  matchChoice=null;
+  $("levelTag").textContent=current.icon+" "+current.name;
+  $("qCount").textContent=`Задание ${qi+1} из ${current.qs.length}`;
+  $("levelScore").textContent=levelPoints;
+  $("levelProgress").style.width=(qi/current.qs.length*100)+"%";
+  $("question").textContent=q.q;
+  $("feedback").className="feedback";
+  $("feedback").textContent="";
+  $("nextBtn").style.display="none";
+  $("checkBtn").style.display="inline-block";
+  let area=$("taskArea");
+  area.innerHTML="";
+  const taskOffsets={school:0,home:5,eco:10,streets:15,power:20,city:25,science:30,recycle:35,future:40,bonus:45};
+  const taskNo=(taskOffsets[current.id]||0)+qi+1;
+
+
+  // Каждый показ задания получает новый случайный порядок вариантов.
+  const shuffled=(items)=>items.map((value)=>({value,sort:Math.random()}))
+    .sort((a,b)=>a.sort-b.sort).map(x=>x.value);
+
+  if(q.t==="mc"){
+    let d=document.createElement("div");
+    d.className="answers";
+    const order=shuffled(q.a.map((_,i)=>i));
+    q._shownCorrect=order.indexOf(q.c);
+    order.forEach((originalIndex,displayIndex)=>{
+      let b=document.createElement("button");
+      b.className="answer";
+      b.textContent=q.a[originalIndex];
+      b.onclick=()=>{
+        chosen=displayIndex;
+        d.querySelectorAll("button").forEach(x=>x.classList.remove("selected"));
+        b.classList.add("selected");
+      };
+      d.appendChild(b);
+    });
+    area.appendChild(d);
+  }
+
+  if(q.t==="num"){
+    let inp=document.createElement("input");
+    inp.type="number";
+    inp.id="numAnswer";
+    inp.placeholder="Введи число";
+    area.appendChild(inp);
+    area.append(" ");
+    let s=document.createElement("span");
+    s.className="notice";
+    s.textContent=q.unit?`Единица ответа: ${q.unit}`:"Ответ — число.";
+    area.appendChild(s);
+  }
+
+  if(q.t==="match"){
+    let wrap=document.createElement("div");
+    wrap.className="matchgrid";
+    let left=document.createElement("div"),right=document.createElement("div");
+    left.className=right.className="matchcol";
+    q.pairs.forEach((p,i)=>{
+      let l=document.createElement("button");
+      l.className="matchitem";
+      l.textContent=p[0];
+      l.dataset.i=i;
+      l.onclick=()=>selectMatch(l,"l",i);
+      left.appendChild(l);
+    });
+    // Правая колонка перемешивается отдельно, но сохраняет ID исходной пары.
+    shuffled(q.pairs.map((_,i)=>i)).forEach(i=>{
+      let r=document.createElement("button");
+      r.className="matchitem";
+      r.textContent=q.pairs[i][1];
+      r.dataset.i=i;
+      r.onclick=()=>selectMatch(r,"r",i);
+      right.appendChild(r);
+    });
+    wrap.append(left,right);
+    area.appendChild(wrap);
+    let hint=document.createElement("p");
+    hint.className="notice";
+    hint.textContent="Нажми на понятие слева, затем на соответствующую пару справа.";
+    area.appendChild(hint);
+  }
+
+  if(q.t==="drag"){
+    let row=document.createElement("div");
+    row.className="dragrow";
+    const dragOrder=shuffled(q.items.map((_,i)=>i));
+    q._shownGood=dragOrder.indexOf(q.good);
+    dragOrder.forEach((originalIndex,displayIndex)=>{
+      let b=document.createElement("button");
+      b.className="dragitem";
+      b.textContent=q.items[originalIndex];
+      b.draggable=true;
+      b.dataset.i=displayIndex;
+      b.onclick=()=>{
+        chosen=displayIndex;
+        row.querySelectorAll(".dragitem").forEach(x=>x.classList.remove("selected"));
+        b.classList.add("selected");
+        zone.textContent="Выбрано: "+q.items[originalIndex];
+      };
+      b.ondragstart=e=>e.dataTransfer.setData("text/plain",displayIndex);
+      row.appendChild(b);
+    });
+    let zone=document.createElement("div");
+    zone.className="dropzone";
+    zone.textContent="🌱 Перетащи сюда правильный вариант (или нажми на него)";
+    zone.ondragover=e=>{e.preventDefault();zone.classList.add("over")};
+    zone.ondragleave=()=>zone.classList.remove("over");
+    zone.ondrop=e=>{
+      e.preventDefault();
+      chosen=Number(e.dataTransfer.getData("text/plain"));
+      zone.classList.remove("over");
+      zone.textContent="Выбрано: "+q.items[chosen];
+    };
+    area.append(row,zone);
+  }
+}
+
+function selectMatch(el,side,i){
+  if(el.classList.contains("paired"))return;
+  if(side==="l"){
+    matchChoice=i;
+    document.querySelectorAll(".matchcol:first-child .matchitem").forEach(x=>x.classList.remove("chosen"));
+    el.classList.add("chosen");
+  }else if(matchChoice!==null){
+    let q=current.qs[qi];
+    let left=document.querySelector(`.matchcol:first-child [data-i="${matchChoice}"]`);
+    if(matchChoice===i){
+      left.classList.add("paired");
+      el.classList.add("paired");
+      matched.push(i);
+    }else{
+      left.classList.remove("chosen");
+      // Ошибочная попытка не блокирует пару: можно сразу выбрать другой ответ.
+      const hint=document.querySelector("#taskArea .notice");
+      if(hint)hint.textContent="Это не пара. Попробуй сопоставить понятия по смыслу.";
+    }
+    matchChoice=null;
+    if(matched.length===q.pairs.length){
+      chosen="all";
+    }
+  }
+}
+
+function check(){
+  let q=current.qs[qi],ok=false;
+  if(q.t==="mc")ok=chosen===q._shownCorrect;
+  if(q.t==="num"){
+    let v=$("numAnswer").value;
+    ok=v!==""&&Number(v)===q.a;
+  }
+  if(q.t==="match")ok=matched.length===q.pairs.length;
+  if(q.t==="drag")ok=chosen===q._shownGood;
+
+  let fb=$("feedback");
+  fb.className="feedback "+(ok?"good":"bad");
+  fb.textContent=(ok?"Верно! Отличная работа. ":"Пока не получилось. ") + q.why;
+
+  let points=current.id==="bonus"?(qi===0?10:qi===1?15:25):[10,15,20,25,30][qi];
+  if(ok)levelPoints+=points;
+  $("levelScore").textContent=levelPoints;
+  $("checkBtn").style.display="none";
+  $("nextBtn").style.display="inline-block";
+  $("nextBtn").textContent=qi===current.qs.length-1?"Завершить миссию":"Следующее задание →";
+}
+
+function next(){
+  if(qi<current.qs.length-1){
+    qi++;
+    renderQ();
+  }else{
+    let isBonus=current.id==="bonus";
+    if(isBonus){
+      save.bonusDone=true;
+      save.bonusScore=Math.max(save.bonusScore||0,levelPoints);
+    }else{
+      save.done[current.id]=true;
+      save.score[current.id]=Math.max(save.score[current.id]||0,levelPoints);
+    }
+    persist();
+    $("resultEmoji").textContent=levelPoints>0?"🏆":"🌟";
+    $("resultTitle").textContent=isBonus?"Финальный вызов завершён!":"Миссия выполнена!";
+    $("resultText").textContent=isBonus?"Ты завершил все испытания Энергогорода!":current.name+" благодарит тебя за помощь. Город становится лучше благодаря твоим решениям.";
+    $("resultPoints").textContent="+"+levelPoints+" ⭐";
+    $("replayBtn").onclick=()=>startLevel(current);
+    show("result");
+    drawMap();
+    const totalScore=Object.values(save.score).reduce((sum,value)=>sum+value,0)+(save.bonusScore||0);
+    if(totalScore>=950){
+      $("resultTitle").textContent="🌟 Энергогород будущего построен!";
+      $("resultEmoji").textContent="🌍⚡🏆";
+      $("resultText").textContent="Невероятно! Ты собрал все 950 звёзд, объединил чистую энергию, заботу о природе и умные городские решения. Благодаря тебе Энергогород стал примером города будущего. Ты — настоящий Архитектор устойчивого мира!";
+      $("resultPoints").textContent="950 / 950 ⭐ — МАКСИМУМ!";
+      $("result").classList.add("victory");
+    }else{
+      $("result").classList.remove("victory");
+    }
+  }
+}
+
+document.querySelectorAll(".char").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".char").forEach(x=>x.classList.remove("selected"));
+  b.classList.add("selected");
+  save.char=b.dataset.char;
+  persist();
+});
+
+$("checkBtn").onclick=check;
+$("nextBtn").onclick=next;
+$("backBtn").onclick=()=>{drawMap();show("home")};
+$("mapBtn").onclick=()=>{drawMap();show("home")};
+
+/* Сброс прогресса через встроенное модальное окно */
+const resetModal=$("resetModal");
+$("resetBtn").onclick=()=>resetModal.classList.add("open");
+$("cancelResetBtn").onclick=()=>resetModal.classList.remove("open");
+resetModal.onclick=(e)=>{if(e.target===resetModal)resetModal.classList.remove("open")};
+$("confirmResetBtn").onclick=()=>{
+  const keepSound=save.sound;
+  save={score:{},done:{},bonusDone:false,bonusScore:0,char:"Экогерой",sound:keepSound};
+  document.querySelectorAll(".char").forEach(b=>b.classList.toggle("selected",b.dataset.char==="Экогерой"));
+  persist();
+  drawMap();
+  resetModal.classList.remove("open");
+  show("home");
+};
+
+save.char=save.char||"Экогерой";
+document.querySelectorAll(".char").forEach(b=>{b.classList.toggle("selected",b.dataset.char===save.char)});
+updateSoundUi();
+tryPlayMusic();
+drawMap();
+updateHud();
+</script>
+</body>
+</html>
